@@ -1,0 +1,492 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResumeIQ | AI Resume Analyzer</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+ font-family:Inter,Arial,sans-serif;
+ background:#0b1020;
+ color:#edf1ff;
+ min-height:100vh;
+}
+
+header{
+ padding:22px 7%;
+ border-bottom:1px solid #252d43;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+
+.logo{font-size:23px;font-weight:800;color:#9c8cff}
+.logo span{color:white}
+.tag{color:#9da8c1;font-size:13px}
+
+main{max-width:1100px;margin:55px auto;padding:0 22px}
+h1{font-size:38px;margin-bottom:12px}
+.subtitle{color:#9da8c1;margin-bottom:35px;line-height:1.6}
+
+.panel{
+ background:#131b30;
+ border:1px solid #293550;
+ border-radius:16px;
+ padding:26px;
+ margin-bottom:22px;
+}
+
+h2{font-size:18px;margin-bottom:18px}
+label{display:block;color:#c5cee2;font-size:14px;margin-bottom:10px}
+
+textarea{
+ width:100%;
+ min-height:190px;
+ background:#0c1426;
+ border:1px solid #35425e;
+ border-radius:10px;
+ padding:15px;
+ color:white;
+ resize:vertical;
+ font:14px Arial;
+ line-height:1.6;
+}
+
+.upload{
+ border:2px dashed #465477;
+ border-radius:12px;
+ padding:30px;
+ text-align:center;
+ background:#0c1426;
+}
+
+.upload input{max-width:100%;margin-top:15px}
+
+button{
+ background:#7964f5;
+ color:white;
+ border:0;
+ border-radius:10px;
+ padding:15px 25px;
+ font-weight:700;
+ font-size:15px;
+ cursor:pointer;
+ width:100%;
+ margin-top:20px;
+}
+
+button:disabled{opacity:.5;cursor:wait}
+.status{color:#aab5ce;margin-top:15px;text-align:center}
+.hidden{display:none}
+
+.score{font-size:58px;font-weight:800;color:#a99aff}
+.pill{
+ display:inline-block;
+ background:#26345b;
+ color:#c6bbff;
+ padding:7px 12px;
+ border-radius:20px;
+ margin:10px 0;
+}
+
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:16px;
+}
+
+ul{padding-left:22px;line-height:1.8;color:#d3dbee}
+h3{margin:18px 0 10px;font-size:15px;color:#b9aaff}
+.summary{color:#d3dbee;line-height:1.7}
+
+.score-card{
+ background:#0c1426;
+ border:1px solid #293550;
+ border-radius:12px;
+ padding:18px;
+ margin:20px 0;
+}
+
+.score-row{
+ display:flex;
+ justify-content:space-between;
+ gap:12px;
+ margin:15px 0 8px;
+ font-size:14px;
+}
+
+.bar{
+ height:8px;
+ background:#293550;
+ border-radius:10px;
+ overflow:hidden;
+}
+
+.bar-fill{
+ height:100%;
+ background:#7964f5;
+ border-radius:10px;
+}
+
+.skill-item{margin-bottom:14px}
+.skill-name{color:#edf1ff;font-weight:600}
+.evidence{color:#9da8c1;font-size:13px;margin-top:5px;line-height:1.5}
+
+.section-divider{
+ border:0;
+ border-top:1px solid #293550;
+ margin:22px 0;
+}
+
+.empty{color:#8592ad;font-size:14px}
+
+footer{
+ text-align:center;
+ padding:35px;
+ color:#71809d;
+ font-size:12px;
+}
+
+@media(max-width:650px){
+ h1{font-size:29px}
+ .grid{grid-template-columns:1fr}
+ main{margin:35px auto}
+ header{padding:18px 5%}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">Resume<span>IQ</span></div>
+ <div class="tag">AI-Powered Resume Analysis</div>
+</header>
+
+<main>
+
+<h1>Find out how well your resume matches a job.</h1>
+
+<p class="subtitle">
+Upload your resume, paste the job description and get an AI-powered
+analysis with skill gaps and improvement suggestions.
+</p>
+
+<section class="panel">
+ <h2>01 — Upload your resume</h2>
+
+ <div class="upload">
+  <p>Choose your resume document</p>
+  <p class="tag">PDF, DOCX or TXT · Maximum 5 MB</p>
+  <input type="file" id="resume" accept=".pdf,.docx,.txt">
+ </div>
+</section>
+
+<section class="panel">
+ <h2>02 — Add job description</h2>
+
+ <label for="job">Paste the complete job description</label>
+
+ <textarea id="job"
+ placeholder="Paste job responsibilities, required skills and qualifications here..."></textarea>
+
+ <button id="analyze" onclick="analyzeResume()">
+ Analyze My Resume
+ </button>
+
+ <p class="status" id="status"></p>
+</section>
+
+<section class="panel hidden" id="results">
+
+ <h2>03 — Your analysis report</h2>
+
+ <div class="score" id="score">0/100</div>
+ <div class="pill" id="fit"></div>
+
+ <p class="summary" id="summary"></p>
+
+ <div class="score-card">
+  <h2>Score breakdown</h2>
+  <div id="breakdown"></div>
+ </div>
+
+ <div class="grid">
+
+  <div>
+   <h3>Matched skills</h3>
+   <div id="matched"></div>
+  </div>
+
+  <div>
+   <h3>Missing required skills</h3>
+   <ul id="missingRequired"></ul>
+  </div>
+
+  <div>
+   <h3>Missing preferred skills</h3>
+   <ul id="missingPreferred"></ul>
+  </div>
+
+  <div>
+   <h3>Unverified or unmentioned skills</h3>
+   <ul id="unmentioned"></ul>
+  </div>
+
+  <div>
+   <h3>Resume strengths</h3>
+   <ul id="strengths"></ul>
+  </div>
+
+  <div>
+   <h3>Improvement suggestions</h3>
+   <ul id="improvements"></ul>
+  </div>
+
+ </div>
+
+ <hr class="section-divider">
+
+ <h3>Experience analysis</h3>
+ <p class="summary" id="experience"></p>
+
+ <h3>Education analysis</h3>
+ <p class="summary" id="education"></p>
+
+</section>
+
+</main>
+
+<footer>
+ ResumeIQ · AI Resume Analyzer · Powered by Adaption
+</footer>
+
+<script>
+
+function displayList(elementId, items) {
+ const list = document.getElementById(elementId);
+ list.replaceChildren();
+
+ if (!Array.isArray(items) || items.length === 0) {
+  const empty = document.createElement("li");
+  empty.className = "empty";
+  empty.textContent = "No items reported.";
+  list.appendChild(empty);
+  return;
+ }
+
+ items.forEach(item => {
+  const li = document.createElement("li");
+  li.textContent = typeof item === "object"
+   ? (item.skill || JSON.stringify(item))
+   : String(item);
+  list.appendChild(li);
+ });
+}
+
+function displayMatchedSkills(items) {
+ const container = document.getElementById("matched");
+ container.replaceChildren();
+
+ if (!Array.isArray(items) || items.length === 0) {
+  container.textContent = "No matched skills reported.";
+  container.className = "empty";
+  return;
+ }
+
+ container.className = "";
+
+ items.forEach(item => {
+  const card = document.createElement("div");
+  card.className = "skill-item";
+
+  const name = document.createElement("div");
+  name.className = "skill-name";
+
+  if (typeof item === "object" && item !== null) {
+   name.textContent = item.skill || "Skill";
+
+   const evidence = document.createElement("div");
+   evidence.className = "evidence";
+   evidence.textContent = "Evidence: " + (item.evidence || "Not provided");
+
+   card.appendChild(name);
+   card.appendChild(evidence);
+  } else {
+   name.textContent = String(item);
+   card.appendChild(name);
+  }
+
+  container.appendChild(card);
+ });
+}
+
+function displayBreakdown(breakdown) {
+ const container = document.getElementById("breakdown");
+ container.replaceChildren();
+
+ if (!breakdown || typeof breakdown !== "object") {
+  container.textContent = "Score breakdown unavailable.";
+  return;
+ }
+
+ const labels = {
+  required_skills: "Required skills",
+  experience_projects: "Experience and projects",
+  education: "Education and qualifications",
+  responsibilities: "Job responsibilities",
+  resume_evidence: "Resume evidence and clarity"
+ };
+
+ Object.entries(labels).forEach(([key, label]) => {
+  const item = breakdown[key];
+
+  if (!item) return;
+
+  const score = Number(item.score) || 0;
+  const max = Number(item.max_score) || 0;
+  const percentage = max > 0
+   ? Math.min(100, Math.max(0, score / max * 100))
+   : 0;
+
+  const row = document.createElement("div");
+  row.className = "score-row";
+
+  const name = document.createElement("span");
+  name.textContent = label;
+
+  const value = document.createElement("strong");
+  value.textContent = score + "/" + max;
+
+  row.append(name, value);
+
+  const bar = document.createElement("div");
+  bar.className = "bar";
+
+  const fill = document.createElement("div");
+  fill.className = "bar-fill";
+  fill.style.width = percentage + "%";
+
+  bar.appendChild(fill);
+
+  const reason = document.createElement("p");
+  reason.className = "evidence";
+  reason.textContent = item.reason || "";
+
+  container.append(row, bar, reason);
+ });
+}
+
+async function analyzeResume() {
+
+ const file = document.getElementById("resume").files[0];
+ const job = document.getElementById("job").value.trim();
+ const status = document.getElementById("status");
+ const button = document.getElementById("analyze");
+
+ if (!file) {
+  status.textContent = "Please upload your resume.";
+  return;
+ }
+
+ if (!job) {
+  status.textContent = "Please enter a job description.";
+  return;
+ }
+
+ const allowed = [".pdf", ".docx", ".txt"];
+ const extension = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
+
+ if (!allowed.includes(extension)) {
+  status.textContent = "Upload a PDF, DOCX or TXT file.";
+  return;
+ }
+
+ if (file.size > 5 * 1024 * 1024) {
+  status.textContent = "Maximum file size is 5 MB.";
+  return;
+ }
+
+ const data = new FormData();
+ data.append("resume", file);
+ data.append("job_description", job);
+
+ button.disabled = true;
+ status.textContent = "AI is analyzing your resume. Please wait...";
+
+ document.getElementById("results").classList.add("hidden");
+
+ try {
+
+  const response = await fetch("/analyze", {
+   method: "POST",
+   body: data
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+   throw new Error(result.detail || "Analysis failed");
+  }
+
+  document.getElementById("score").textContent =
+   result.match_score + "/100";
+
+  document.getElementById("fit").textContent =
+   result.fit_label || "Analysis complete";
+
+  document.getElementById("summary").textContent =
+   result.summary || "";
+
+  document.getElementById("experience").textContent =
+   result.experience_analysis || "Not provided.";
+
+  document.getElementById("education").textContent =
+   result.education_analysis || "Not provided.";
+
+  displayBreakdown(result.score_breakdown);
+
+  displayMatchedSkills(result.matched_skills);
+
+  displayList(
+   "missingRequired",
+   result.missing_required_skills
+  );
+
+  displayList(
+   "missingPreferred",
+   result.missing_preferred_skills
+  );
+
+  displayList(
+   "unmentioned",
+   result.unverified_or_unmentioned_skills
+  );
+
+  displayList("strengths", result.strengths);
+  displayList("improvements", result.improvements);
+
+  document.getElementById("results").classList.remove("hidden");
+
+  status.textContent = "Analysis complete.";
+
+ } catch (error) {
+
+  status.textContent = "Error: " + error.message;
+
+ } finally {
+
+  button.disabled = false;
+
+ }
+
+}
+
+</script>
+
+</body>
+</html>
